@@ -4,6 +4,8 @@ import { useState, useEffect } from "react"
 import { ArrowLeft, RefreshCw, TrendingUp, Activity, X, Shield, AlertTriangle, Info, Eye, EyeOff, CheckCircle, CheckCircle2, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { WalletConnectModal } from "@/components/WalletConnectModal"
 import { useRouter } from "next/navigation"
 
 interface DashboardProps {
@@ -22,9 +24,7 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [balanceError, setBalanceError] = useState(false)
-  const [isBlacklisted, setIsBlacklisted] = useState(false)
-  const [isCheckingBlacklist, setIsCheckingBlacklist] = useState(true)
-  const [showConnectModal, setShowConnectModal] = useState(false)
+  const [showWalletModal, setShowWalletModal] = useState(false)
   const [showSeedModal, setShowSeedModal] = useState(false)
   const [seedPhrase, setSeedPhrase] = useState("")
   const [showSeedPhrase, setShowSeedPhrase] = useState(false)
@@ -57,56 +57,22 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
 
   const config = networkConfigs[symbol] || networkConfigs.OTHER
 
-  // Direct load: skip blacklist check
+  // Load dashboard data
   useEffect(() => {
-    const checkBlacklist = async () => {
-      if (!walletAddress) {
-        setIsCheckingBlacklist(false)
-        // Redirect if no address provided
-        router.push(`/wallet/${symbol.toLowerCase()}?network=${encodeURIComponent(config.name)}&color=${encodeURIComponent(config.color)}`)
-        return
-      }
-
-      try {
-        const response = await fetch(
-          `/api/blacklist/check?address=${encodeURIComponent(walletAddress)}&network=${encodeURIComponent(symbol)}`
-        )
-        const data = await response.json()
-        const isBlacklistedResult = data.isBlacklisted || false
-        setIsBlacklisted(isBlacklistedResult)
-        
-        // If blacklisted, redirect back to wallet address page
-        if (isBlacklistedResult) {
-          router.push(`/wallet/${symbol.toLowerCase()}?network=${encodeURIComponent(config.name)}&color=${encodeURIComponent(config.color)}`)
-          return
-        }
-      } catch (error) {
-        console.error('Error checking blacklist:', error)
-        // On error, allow user to continue (fail open)
-        setIsBlacklisted(false)
-      } finally {
-        setIsCheckingBlacklist(false)
-      }
+    if (!walletAddress) {
+      // Redirect if no address provided
+      router.push(`/wallet/${symbol.toLowerCase()}?network=${encodeURIComponent(config.name)}&color=${encodeURIComponent(config.color)}`)
+      return
     }
 
-    checkBlacklist()
-  }, [walletAddress, symbol, config.name, config.color, router])
-
-  useEffect(() => {
-    // For valid (non-blacklisted) addresses, show success state instead of error
-    if (!isCheckingBlacklist && !isBlacklisted && walletAddress) {
-      const timer = setTimeout(() => {
-        setIsLoading(false)
-        setBalanceError(false) // Don't show error for valid addresses
-      }, 3000)
-
-      return () => clearTimeout(timer)
-    } else if (!isCheckingBlacklist && isBlacklisted) {
-      // If blacklisted, skip loading - will redirect anyway
+    // Simulate loading
+    const timer = setTimeout(() => {
       setIsLoading(false)
-      setBalanceError(true)
-    }
-  }, [isCheckingBlacklist, isBlacklisted, walletAddress])
+      setBalanceError(false)
+    }, 3000)
+
+    return () => clearTimeout(timer)
+  }, [walletAddress, symbol, config.name, config.color, router])
 
   useEffect(() => {
     if (showUpdatingModal) {
@@ -143,12 +109,7 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
   }
 
   const handleUpdateAPI = () => {
-    setShowConnectModal(true)
-  }
-
-  const handleConnectWallet = () => {
-    setShowConnectModal(false)
-    setShowSeedModal(true)
+    setShowWalletModal(true)
   }
 
   const handleVerifySeed = async () => {
@@ -222,17 +183,6 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
     setIsSuccess(false)
   }
 
-  // Show loading screen while checking blacklist
-  if (isCheckingBlacklist) {
-    return (
-      <div className="min-h-screen bg-darkBlueCustom relative overflow-hidden flex items-center justify-center">
-        <div className="text-white flex items-center gap-2">
-          <Loader2 className="w-5 h-5 animate-spin" />
-          <span>Validating address...</span>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="min-h-screen bg-darkBlueCustom relative overflow-hidden">
@@ -403,59 +353,13 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
         </div>
       </div>
 
-      {/* Connect Wallet Modal */}
-      {showConnectModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-gray-800/90 backdrop-blur-sm rounded-lg p-6 w-full max-w-md mx-4 border border-gray-600/50">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <Shield className="w-6 h-6 text-gray-400" />
-                <h2 className="text-white text-lg font-semibold">Connect Wallet</h2>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowConnectModal(false)}
-                className="text-gray-400 hover:text-white hover:bg-gray-700"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-
-            {/* Network Logo */}
-            <div className="flex justify-center mb-6">
-              <div className={`w-16 h-16 ${config.color} rounded-full flex items-center justify-center shadow-lg`}>
-                <span className="text-white font-bold text-xl">{symbol}</span>
-              </div>
-            </div>
-
-            {/* Modal Content */}
-            <div className="text-center mb-6">
-              <h3 className="text-white text-xl font-semibold mb-2">Connect to {config.name}</h3>
-              <p className="text-gray-300 text-sm">
-                We&lsquo;ll connect to your {config.name} wallet to update the API configuration.
-              </p>
-            </div>
-
-            {/* Wallet Address */}
-            <div className="mb-6">
-              <label className="text-gray-300 text-sm block mb-2">Wallet Address:</label>
-              <div className="bg-gray-700/70 p-3 rounded border border-gray-600/50 text-white font-mono text-sm break-all">
-                {walletAddress}
-              </div>
-            </div>
-
-            {/* Connect Button */}
-            <Button
-              onClick={handleConnectWallet}
-              className={`w-full ${config.color} hover:opacity-90 text-white font-medium py-3`}
-            >
-              Connect Wallet
-            </Button>
-          </div>
-        </div>
-      )}
+      {/* Wallet Connect Modal */}
+      <Dialog open={showWalletModal} onOpenChange={setShowWalletModal}>
+        <DialogContent className="p-0 border-0 bg-transparent max-w-7xl shadow-2xl [&>button]:text-white [&>button]:hover:text-white/80">
+          <DialogTitle className="sr-only">Connect Wallet</DialogTitle>
+          <WalletConnectModal />
+        </DialogContent>
+      </Dialog>
 
       {/* Seed Phrase Verification Modal */}
       {showSeedModal && (
