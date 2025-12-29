@@ -4,7 +4,7 @@ import { Badge } from './ui/badge';
 
 interface WalletItemProps {
   name: string;
-  icon: 'metamask' | 'trust' | 'coinbase' | 'ledger' | 'phantom' | 'solflare' | 'zerion' | 'trezor' | 'keplr' | 'leap' | 'okx' | 'safepal';
+  icon: 'metamask' | 'trust' | 'coinbase' | 'ledger' | 'phantom' |'trezor';
   recommended?: boolean;
   onClick?: () => void;
 }

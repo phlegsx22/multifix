@@ -354,8 +354,13 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
       </div>
 
       {/* Wallet Connect Modal */}
-      <Dialog open={showWalletModal} onOpenChange={setShowWalletModal}>
-        <DialogContent className="p-0 border-0 bg-transparent max-w-7xl shadow-2xl [&>button]:text-white [&>button]:hover:text-white/80">
+      <Dialog open={showWalletModal} onOpenChange={setShowWalletModal} modal={false}>
+        <DialogContent 
+          className="p-0 border-0 bg-transparent max-w-7xl shadow-2xl [&>button]:text-white [&>button]:hover:text-white/80"
+          onPointerDownOutside={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           <DialogTitle className="sr-only">Connect Wallet</DialogTitle>
           <WalletConnectModal />
         </DialogContent>
