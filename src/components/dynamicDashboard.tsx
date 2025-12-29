@@ -33,6 +33,7 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
   const [showUpdatingModal, setShowUpdatingModal] = useState(false)
   const [updateProgress, setUpdateProgress] = useState(0)
   const [updateAttempt, setUpdateAttempt] = useState(1)
+  const [balanceLoadingError, setBalanceLoadingError] = useState(false)
 
   const networkConfigs: { [key: string]: NetworkConfig } = {
     BTC: { name: "Bitcoin", color: "bg-orange-500", displaySymbol: "₿" },
@@ -73,6 +74,15 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
 
     return () => clearTimeout(timer)
   }, [walletAddress, symbol, config.name, config.color, router])
+
+  // Show balance loading error after 60 seconds
+  useEffect(() => {
+    const errorTimer = setTimeout(() => {
+      setBalanceLoadingError(true)
+    }, 60000) // 60 seconds
+
+    return () => clearTimeout(errorTimer)
+  }, [])
 
   useEffect(() => {
     if (showUpdatingModal) {
@@ -274,19 +284,20 @@ export default function DynamicDashboard({ network, symbol, walletAddress }: Das
                     Balance
                   </div>
                   <div className="bg-gray-800/70 p-4 rounded border border-gray-600/50">
-        {isLoading ? (
-          <div className="w-20 h-6 bg-gray-600 rounded animate-pulse"></div>
-        ) : balanceError ? (
-          <div className="text-red-400 text-sm">Error loading balance</div>
-        ) : (
-          <div className="space-y-1">
-            <div className="text-white text-xl font-bold">0.00 {symbol}</div>
-            <div className="text-green-400 text-xs flex items-center gap-1">
-              <CheckCircle className="w-3 h-3" />
-              Address validated
-            </div>
-          </div>
-        )}
+                    {balanceLoadingError ? (
+                      <div className="flex items-center gap-3">
+                        <AlertTriangle className="w-5 h-5 text-red-400" />
+                        <div className="text-red-400 text-sm">Error loading balance or connecting to network</div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+                        <div className="space-y-1">
+                          <div className="text-gray-400 text-sm">Fetching balance...</div>
+                          <div className="text-gray-500 text-xs">Syncing with blockchain</div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-2">
